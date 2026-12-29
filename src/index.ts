@@ -17,6 +17,10 @@ if (!webhookSecret || !/^[A-Za-z0-9_-]{1,256}$/.test(webhookSecret)) {
 const bot = new Bot(token);
 const app = express();
 
+// Telegram sends webhook updates as JSON. Parse the request body before
+// grammY's Express adapter reads req.body.
+app.use(express.json());
+
 const mainMenu = () =>
   new InlineKeyboard()
     .text("🔥 Hot deals", "deals").text("🛍️ Products", "products").row()
