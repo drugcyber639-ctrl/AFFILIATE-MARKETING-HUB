@@ -1,0 +1,139 @@
+import "dotenv/config";
+import express from "express";
+import { Bot, InlineKeyboard, webhookCallback } from "grammy";
+
+const token = process.env.BOT_TOKEN;
+const webhookSecret = process.env.WEBHOOK_SECRET;
+const port = Number(process.env.PORT || 10000);
+const renderUrl = process.env.RENDER_EXTERNAL_URL?.replace(/\/$/, "");
+
+if (!token) {
+  throw new Error("BOT_TOKEN is required. Add it to your hosting environment variables.");
+}
+if (!webhookSecret || !/^[A-Za-z0-9_-]{1,256}$/.test(webhookSecret)) {
+  throw new Error("WEBHOOK_SECRET is required and must contain 1-256 letters, numbers, underscores or hyphens.");
+}
+
+const bot = new Bot(token);
+const app = express();
+
+const mainMenu = () =>
+  new InlineKeyboard()
+    .text("🔥 Hot deals", "deals").text("🛍️ Products", "products").row()
+    .text("🗂️ Categories", "categories").text("🤖 Custom bots", "custombots").row()
+    .text("✨ AI tools", "aitools").text("💼 Services", "services").row()
+    .text("💵 Pricing", "pricing").text("📁 Portfolio", "portfolio").row()
+    .text("📩 Contact", "contact").text("ℹ️ About", "about");
+
+const welcome =
+  "🌍 Welcome to Smart Affiliate Hub!\n\n" +
+  "Discover useful products, digital tools and services, or enquire about a custom Telegram bot for your business.\n\n" +
+  "Choose an option below to get started.";
+
+bot.command("start", async (ctx) => {
+  await ctx.reply(welcome, { reply_markup: mainMenu() });
+});
+
+bot.command("help", async (ctx) => {
+  await ctx.reply(
+    "Use the menu to explore the marketplace or learn about our custom bot services. " +
+    "For assistance, choose Contact."
+  );
+});
+
+bot.command("about", async (ctx) => {
+  await ctx.reply(
+    "Smart Affiliate Hub brings together product and software recommendations and custom Telegram bot development. " +
+    "Some future marketplace links may be affiliate links; any such links will be clearly identified."
+  );
+});
+
+bot.command("deals", async (ctx) => {
+  await ctx.reply("🔥 Deals are being prepared. Verified offers and affiliate links will appear here once the marketplace is connected.", { reply_markup: mainMenu() });
+});
+bot.command("products", async (ctx) => {
+  await ctx.reply("🛍️ The product catalogue is being prepared. We will only publish products with checked descriptions and working merchant links.", { reply_markup: mainMenu() });
+});
+bot.command("categories", async (ctx) => {
+  await ctx.reply("🗂️ Planned categories: technology, fashion, home, learning, travel and business software.", { reply_markup: mainMenu() });
+});
+bot.command("aitools", async (ctx) => {
+  await ctx.reply("✨ Our AI tools directory is coming soon. We will add verified tools, pricing information and referral disclosures.", { reply_markup: mainMenu() });
+});
+bot.command("custombots", async (ctx) => {
+  await ctx.reply(
+    "🤖 Need a Telegram bot for your business?\n\n" +
+    "We plan to build ordering, booking, customer-support and product-catalogue bots.\n\n" +
+    "To request a quote, send /contact and tell us your business type and what you want the bot to do.",
+    { reply_markup: mainMenu() }
+  );
+});
+bot.command("services", async (ctx) => {
+  await ctx.reply("💼 Planned services: custom Telegram bots, shop/catalogue bots, booking bots, customer-support automation and integrations.", { reply_markup: mainMenu() });
+});
+bot.command("pricing", async (ctx) => {
+  await ctx.reply("💵 Custom bot pricing is quoted after we understand the features, integrations and ongoing support required. Contact us for a project estimate.", { reply_markup: mainMenu() });
+});
+bot.command("portfolio", async (ctx) => {
+  await ctx.reply("📁 Demonstrations will be published here after our sample bots are built and tested.", { reply_markup: mainMenu() });
+});
+bot.command("contact", async (ctx) => {
+  await ctx.reply("📩 To enquire, reply with your business name, country, the type of bot you need and the features you want. Please do not send passwords, API tokens or payment-card details.");
+});
+
+bot.callbackQuery("about", async (ctx) => {
+  await ctx.answerCallbackQuery();
+  await ctx.reply("Smart Affiliate Hub combines a global discovery marketplace with custom Telegram bot development. Affiliate relationships will be disclosed where applicable.");
+});
+bot.callbackQuery("contact", async (ctx) => {
+  await ctx.answerCallbackQuery();
+  await ctx.reply("📩 Tell us your business name, country, desired bot type and required features. Never send passwords, API tokens or payment-card details.");
+});
+bot.callbackQuery("custombots", async (ctx) => {
+  await ctx.answerCallbackQuery();
+  await ctx.reply("🤖 We plan to build custom ordering, booking, catalogue and customer-support bots. Choose Contact to describe your project.");
+});
+bot.callbackQuery("pricing", async (ctx) => {
+  await ctx.answerCallbackQuery();
+  await ctx.reply("💵 Pricing depends on features, integrations and support. Contact us for a tailored estimate.");
+});
+bot.callbackQuery("portfolio", async (ctx) => {
+  await ctx.answerCallbackQuery();
+  await ctx.reply("📁 Demonstrations will be added after sample bots are built and tested.");
+});
+bot.callbackQuery(["deals", "products", "categories", "aitools", "services"], async (ctx) => {
+  await ctx.answerCallbackQuery();
+  await ctx.reply("This section is being prepared. We will publish verified listings and useful details here.");
+});
+
+bot.catch((err) => {
+  console.error("Telegram bot error:", err.error);
+});
+
+app.get("/", (_req, res) => {
+  res.status(200).json({ ok: true, service: "Smart Affiliate Hub", status: "running" });
+});
+
+app.get("/health", (_req, res) => {
+  res.status(200).json({ ok: true });
+});
+
+app.post("/telegram/webhook", webhookCallback(bot, "express", { secretToken: webhookSecret }));
+
+async function start() {
+  app.listen(port, "0.0.0.0", async () => {
+    console.log(`Smart Affiliate Hub server listening on port ${port}`);
+    if (renderUrl) {
+      const webhookUrl = `${renderUrl}/telegram/webhook`;
+      await bot.api.setWebhook(webhookUrl, { secret_token: webhookSecret });
+      console.log("Telegram webhook configured.");
+    } else {
+      console.warn("RENDER_EXTERNAL_URL is not set; webhook was not configured. Set it on Render.");
+    }
+  });
+}
+
+start().catch((error) => {
+  console.error("Startup failed:", error);
+  process.exit(1);
+});
