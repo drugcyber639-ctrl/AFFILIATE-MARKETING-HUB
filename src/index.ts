@@ -56,7 +56,8 @@ bot.command("start", async (ctx) => {
 });
 
 bot.command("admin", async (ctx) => {
-  if (ctx.from.username?.toLowerCase() !== adminUsername) {
+  const sender = ctx.from;
+  if (!sender || sender.username?.toLowerCase() !== adminUsername) {
     await ctx.reply("This command is for the bot administrator only.");
     return;
   }
@@ -136,6 +137,8 @@ bot.callbackQuery(["deals", "products", "categories", "aitools", "services"], as
 });
 
 bot.on("message:text", async (ctx) => {
+  const sender = ctx.from;
+  if (!sender) return;
   const enquiry = enquiries.get(ctx.chat.id);
   if (!enquiry || ctx.message.text.startsWith("/")) return;
 
@@ -154,10 +157,10 @@ bot.on("message:text", async (ctx) => {
   }
 
   enquiries.delete(ctx.chat.id);
-  const username = ctx.from.username ? "@" + ctx.from.username : "Not provided";
+  const username = sender.username ? "@" + sender.username : "Not provided";
   const summary =
     "📥 NEW CUSTOM BOT ENQUIRY\\n\\n" +
-    "Customer: " + (ctx.from.first_name || "Telegram user") + "\\n" +
+    "Customer: " + (sender.first_name || "Telegram user") + "\\n" +
     "Telegram: " + username + "\\n" +
     "Chat ID: " + ctx.chat.id + "\\n\\n" +
     "Business: " + enquiry.answers[0] + "\\n" +
