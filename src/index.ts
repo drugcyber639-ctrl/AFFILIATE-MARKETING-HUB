@@ -6,6 +6,7 @@ const token = process.env.BOT_TOKEN;
 const webhookSecret = process.env.WEBHOOK_SECRET;
 const port = Number(process.env.PORT || 10000);
 const renderUrl = process.env.RENDER_EXTERNAL_URL?.replace(/\/$/, "");
+const adminUsername = "official_jessica_account";
 
 if (!token) {
   throw new Error("BOT_TOKEN is required. Add it to your hosting environment variables.");
@@ -38,6 +39,13 @@ bot.command("start", async (ctx) => {
   await ctx.reply(welcome, { reply_markup: mainMenu() });
 });
 
+bot.command("admin", async (ctx) => {
+  if (ctx.from.username?.toLowerCase() !== adminUsername) {
+    await ctx.reply("This command is for the bot administrator only.");
+    return;
+  }
+  await ctx.reply("Admin verified. Your numeric Telegram chat ID is: " + ctx.chat.id + "\n\nKeep this number private. We will add it to Render as ADMIN_CHAT_ID so customer enquiries can reach you.");
+});
 bot.command("help", async (ctx) => {
   await ctx.reply(
     "Use the menu to explore the marketplace or learn about our custom bot services. " +
