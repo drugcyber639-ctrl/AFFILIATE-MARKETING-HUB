@@ -34,6 +34,9 @@ if (!webhookSecret || !/^[A-Za-z0-9_-]{1,256}$/.test(webhookSecret)) {
 const bot = new Bot(token);
 const app = express();
 
+// Serve the public marketplace homepage alongside the Telegram webhook.
+app.use(express.static("public"));
+
 // Telegram sends webhook updates as JSON. Parse the request body before
 // grammY's Express adapter reads req.body.
 app.use(express.json());
@@ -189,10 +192,6 @@ bot.on("message:text", async (ctx) => {
 
 bot.catch((err) => {
   console.error("Telegram bot error:", err.error);
-});
-
-app.get("/", (_req, res) => {
-  res.status(200).json({ ok: true, service: "Smart Affiliate Hub", status: "running" });
 });
 
 app.get("/health", (_req, res) => {
