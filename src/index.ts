@@ -95,8 +95,18 @@ bot.command("deals", async (ctx) => {
 bot.command("products", async (ctx) => {
   await ctx.reply("🛍️ The product catalogue is being prepared. We will only publish products with checked descriptions and working merchant links.", { reply_markup: mainMenu() });
 });
+const categoryMenu = () =>
+  new InlineKeyboard()
+    .text("📱 Electronics & Technology", "cat_tech").row()
+    .text("👗 Fashion & Beauty", "cat_fashion").row()
+    .text("🏡 Home & Lifestyle", "cat_home").row()
+    .text("🤖 AI Tools & Software", "cat_ai").row()
+    .text("🎓 Courses & Learning", "cat_learning").row()
+    .text("📚 Digital Products", "cat_digital").row()
+    .text("⬅️ Main menu", "back_main");
+
 bot.command("categories", async (ctx) => {
-  await ctx.reply("🗂️ Planned categories: technology, fashion, home, learning, travel and business software.", { reply_markup: mainMenu() });
+  await ctx.reply("🗂️ Explore our marketplace categories. Listings will appear after we verify the products and merchant links.", { reply_markup: categoryMenu() });
 });
 bot.command("aitools", async (ctx) => {
   await ctx.reply("✨ Our AI tools directory is coming soon. We will add verified tools, pricing information and referral disclosures.", { reply_markup: mainMenu() });
@@ -138,8 +148,32 @@ bot.callbackQuery("portfolio", async (ctx) => {
   await ctx.answerCallbackQuery();
   await ctx.reply("📁 Demonstrations will be added after sample bots are built and tested.");
 });
+bot.callbackQuery("back_main", async (ctx) => {
+  await ctx.answerCallbackQuery();
+  await ctx.reply(welcome, { reply_markup: mainMenu() });
+});
+
+const categoryDescriptions: Record<string, string> = {
+  cat_tech: "📱 Electronics & Technology\\n\\nExplore phones, computers, accessories and smart devices. Verified product listings are coming soon.",
+  cat_fashion: "👗 Fashion & Beauty\\n\\nExplore clothing, shoes, accessories, skincare and beauty products. Verified listings are coming soon.",
+  cat_home: "🏡 Home & Lifestyle\\n\\nExplore home essentials, kitchen items, décor and everyday lifestyle products. Verified listings are coming soon.",
+  cat_ai: "🤖 AI Tools & Software\\n\\nExplore AI assistants, productivity tools, business software and useful subscriptions. Verified listings are coming soon.",
+  cat_learning: "🎓 Courses & Learning\\n\\nExplore online courses, professional skills and learning resources. Verified listings are coming soon.",
+  cat_digital: "📚 Digital Products\\n\\nExplore ebooks, templates, design assets and other digital resources. Verified listings are coming soon."
+};
+
+bot.callbackQuery(/^cat_(tech|fashion|home|ai|learning|digital)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  const description = categoryDescriptions[ctx.callbackQuery.data];
+  await ctx.reply(description + "\\n\\nUse /categories to explore another category.", { reply_markup: categoryMenu() });
+});
+
 bot.callbackQuery(["deals", "products", "categories", "aitools", "services"], async (ctx) => {
   await ctx.answerCallbackQuery();
+  if (ctx.callbackQuery.data === "categories") {
+    await ctx.reply("🗂️ Choose a category:", { reply_markup: categoryMenu() });
+    return;
+  }
   await ctx.reply("This section is being prepared. We will publish verified listings and useful details here.");
 });
 
