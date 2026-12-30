@@ -7,6 +7,22 @@ const webhookSecret = process.env.WEBHOOK_SECRET;
 const port = Number(process.env.PORT || 10000);
 const renderUrl = process.env.RENDER_EXTERNAL_URL?.replace(/\/$/, "");
 const adminUsername = "official_jessica_account";
+const adminChatId = process.env.ADMIN_CHAT_ID;
+
+type Enquiry = { step: number; answers: string[] };
+const enquiries = new Map<number, Enquiry>();
+const questions = [
+  "1/5 What is your business name?",
+  "2/5 What type of business do you run? (For example: restaurant, shop, hotel, school or real estate.)",
+  "3/5 Which country is your business in?",
+  "4/5 What should the bot do? (For example: take orders, accept bookings, show products or answer customer questions.)",
+  "5/5 What is your approximate budget and best contact method? You can write both in one message."
+];
+
+async function beginEnquiry(ctx: { chat: { id: number }; reply: (text: string) => Promise<unknown> }) {
+  enquiries.set(ctx.chat.id, { step: 0, answers: [] });
+  await ctx.reply("🤖 Let’s prepare your custom Telegram bot request. I’ll ask five short questions.\n\n" + questions[0] + "\n\nSend /cancel to stop.");
+}
 
 if (!token) {
   throw new Error("BOT_TOKEN is required. Add it to your hosting environment variables.");
@@ -46,6 +62,15 @@ bot.command("admin", async (ctx) => {
   }
   await ctx.reply("Admin verified. Your numeric Telegram chat ID is: " + ctx.chat.id + "\n\nKeep this number private. We will add it to Render as ADMIN_CHAT_ID so customer enquiries can reach you.");
 });
+bot.command("custombots", async (ctx) => {
+  await beginEnquiry(ctx);
+});
+
+bot.command("cancel", async (ctx) => {
+  enquiries.delete(ctx.chat.id);
+  await ctx.reply("Your enquiry has been cancelled. You can restart anytime with /custombots.");
+});
+
 bot.command("help", async (ctx) => {
   await ctx.reply(
     "Use the menu to explore the marketplace or learn about our custom bot services. " +
@@ -116,6 +141,51 @@ bot.callbackQuery("portfolio", async (ctx) => {
 bot.callbackQuery(["deals", "products", "categories", "aitools", "services"], async (ctx) => {
   await ctx.answerCallbackQuery();
   await ctx.reply("This section is being prepared. We will publish verified listings and useful details here.");
+});
+
+bot.on("message:text", async (ctx) => {
+  const enquiry = enquiries.get(ctx.chat.id);
+  if (!enquiry || ctx.message.text.startsWith("/")) return;
+
+  const answer = ctx.message.text.trim();
+  if (!answer) {
+    await ctx.reply("Please enter an answer, or send /cancel to stop.");
+    return;
+  }
+
+  enquiry.answers.push(answer);
+  enquiry.step += 1;
+
+  if (enquiry.step < questions.length) {
+    await ctx.reply(questions[enquiry.step]);
+    return;
+  }
+
+  enquiries.delete(ctx.chat.id);
+  const username = ctx.from.username ? "@" + ctx.from.username : "Not provided";
+  const summary =
+    "📥 NEW CUSTOM BOT ENQUIRY\\n\\n" +
+    "Customer: " + (ctx.from.first_name || "Telegram user") + "\\n" +
+    "Telegram: " + username + "\\n" +
+    "Chat ID: " + ctx.chat.id + "\\n\\n" +
+    "Business: " + enquiry.answers[0] + "\\n" +
+    "Business type: " + enquiry.answers[1] + "\\n" +
+    "Country: " + enquiry.answers[2] + "\\n" +
+    "Requested features: " + enquiry.answers[3] + "\\n" +
+    "Budget/contact: " + enquiry.answers[4];
+
+  if (adminChatId && /^-?\\d+$/.test(adminChatId)) {
+    try {
+      await bot.api.sendMessage(Number(adminChatId), summary);
+      await ctx.reply("✅ Thank you! Your request has been sent to our team. We’ll contact you about the next steps.");
+    } catch (error) {
+      console.error("Could not notify admin about enquiry:", error);
+      await ctx.reply("Your answers were received, but our team notification failed. Please try again later or use /contact.");
+    }
+  } else {
+    console.log(summary);
+    await ctx.reply("✅ Thank you! Your answers have been received. Our team notification is being configured; please check back soon.");
+  }
 });
 
 bot.catch((err) => {
