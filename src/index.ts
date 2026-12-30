@@ -97,14 +97,6 @@ bot.command("categories", async (ctx) => {
 bot.command("aitools", async (ctx) => {
   await ctx.reply("✨ Our AI tools directory is coming soon. We will add verified tools, pricing information and referral disclosures.", { reply_markup: mainMenu() });
 });
-bot.command("custombots", async (ctx) => {
-  await ctx.reply(
-    "🤖 Need a Telegram bot for your business?\n\n" +
-    "We plan to build ordering, booking, customer-support and product-catalogue bots.\n\n" +
-    "To request a quote, send /contact and tell us your business type and what you want the bot to do.",
-    { reply_markup: mainMenu() }
-  );
-});
 bot.command("services", async (ctx) => {
   await ctx.reply("💼 Planned services: custom Telegram bots, shop/catalogue bots, booking bots, customer-support automation and integrations.", { reply_markup: mainMenu() });
 });
