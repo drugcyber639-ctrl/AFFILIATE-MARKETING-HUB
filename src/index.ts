@@ -121,7 +121,11 @@ bot.callbackQuery("contact", async (ctx) => {
 });
 bot.callbackQuery("custombots", async (ctx) => {
   await ctx.answerCallbackQuery();
-  await beginEnquiry(ctx);
+  if (!ctx.chat) {
+    await ctx.reply("Please open this bot in a private chat to start your custom bot enquiry.");
+    return;
+  }
+  await beginEnquiry({ chat: { id: ctx.chat.id }, reply: (text) => ctx.reply(text) });
 });
 bot.callbackQuery("pricing", async (ctx) => {
   await ctx.answerCallbackQuery();
