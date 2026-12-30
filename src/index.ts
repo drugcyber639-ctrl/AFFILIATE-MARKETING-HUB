@@ -121,7 +121,7 @@ bot.callbackQuery("contact", async (ctx) => {
 });
 bot.callbackQuery("custombots", async (ctx) => {
   await ctx.answerCallbackQuery();
-  await ctx.reply("🤖 We plan to build custom ordering, booking, catalogue and customer-support bots. Choose Contact to describe your project.");
+  await beginEnquiry(ctx);
 });
 bot.callbackQuery("pricing", async (ctx) => {
   await ctx.answerCallbackQuery();
@@ -159,17 +159,17 @@ bot.on("message:text", async (ctx) => {
   enquiries.delete(ctx.chat.id);
   const username = sender.username ? "@" + sender.username : "Not provided";
   const summary =
-    "📥 NEW CUSTOM BOT ENQUIRY\\n\\n" +
-    "Customer: " + (sender.first_name || "Telegram user") + "\\n" +
+    "📥 NEW CUSTOM BOT ENQUIRY\n\n" +
+    "Customer: " + (sender.first_name || "Telegram user") + "\n" +
     "Telegram: " + username + "\\n" +
-    "Chat ID: " + ctx.chat.id + "\\n\\n" +
+    "Chat ID: " + ctx.chat.id + "\n\n" +
     "Business: " + enquiry.answers[0] + "\\n" +
     "Business type: " + enquiry.answers[1] + "\\n" +
     "Country: " + enquiry.answers[2] + "\\n" +
     "Requested features: " + enquiry.answers[3] + "\\n" +
     "Budget/contact: " + enquiry.answers[4];
 
-  if (adminChatId && /^-?\\d+$/.test(adminChatId)) {
+  if (adminChatId && /^-?\d+$/.test(adminChatId)) {
     try {
       await bot.api.sendMessage(Number(adminChatId), summary);
       await ctx.reply("✅ Thank you! Your request has been sent to our team. We’ll contact you about the next steps.");
