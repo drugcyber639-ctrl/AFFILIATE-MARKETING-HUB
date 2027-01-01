@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Browse featured products and trusted partner stores at Smart Affiliate Hub.">
+<title>Products — Smart Affiliate Hub</title>
+<style>
+:root{--ink:#17231f;--muted:#65716b;--paper:#f7f7f1;--green:#174d3c;--lime:#d8f36a;--line:#e4e8df}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,'Times New Roman',serif}a{color:inherit;text-decoration:none}.top{background:#102d25;color:#fff;padding:12px 6vw;display:flex;justify-content:space-between;font:12px ui-sans-serif,system-ui;letter-spacing:.05em}.top a{color:var(--lime)}header{padding:22px 6vw;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}.brand{font-size:21px;font-weight:bold}.brand span{color:#54835b}.nav{display:flex;gap:24px;font:13px ui-sans-serif,system-ui;color:#4d5a52}.wrap{padding:64px 6vw;max-width:1200px;margin:auto}.eyebrow{font:11px ui-sans-serif,system-ui;font-weight:700;letter-spacing:.16em;color:#587c4f;text-transform:uppercase}h1{font-size:clamp(42px,6vw,70px);line-height:1;letter-spacing:-3px;font-weight:500;margin:18px 0} .intro{font:15px/1.8 ui-sans-serif,system-ui;color:var(--muted);max-width:650px}.filters{display:flex;gap:9px;flex-wrap:wrap;margin:30px 0}.filter{border:1px solid #cbd5c8;background:transparent;padding:10px 15px;border-radius:30px;font:12px ui-sans-serif,system-ui;cursor:pointer}.filter.active{background:var(--green);color:white;border-color:var(--green)}.card{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.9fr);gap:34px;background:white;border:1px solid var(--line);padding:22px;border-radius:6px;align-items:center}.visual{background:#f2f3ed;border-radius:4px;overflow:hidden}.visual img{width:100%;height:auto;display:block;max-height:410px;object-fit:contain}.details{padding:8px 12px}.tag{font:10px ui-sans-serif,system-ui;letter-spacing:.12em;color:#648063;text-transform:uppercase}.details h2{font-size:36px;line-height:1.08;letter-spacing:-1px;font-weight:500;margin:13px 0}.details p{font:14px/1.8 ui-sans-serif,system-ui;color:var(--muted)}.btn{display:inline-block;background:var(--green);color:white;padding:14px 20px;border-radius:3px;font:13px ui-sans-serif,system-ui;font-weight:650;margin-top:8px}.fine{font:11px/1.7 ui-sans-serif,system-ui;color:#718078;margin-top:17px}.empty{display:none;padding:25px;border:1px dashed #b8c7b2;color:var(--muted);font:13px ui-sans-serif,system-ui}.foot{padding:28px 6vw;background:#102d25;color:#dbe6dd;font:12px ui-sans-serif,system-ui;display:flex;justify-content:space-between;gap:18px}.foot a{color:var(--lime)}
+@media(max-width:700px){header{padding:18px 5vw}.nav{gap:12px;font-size:11px}.wrap{padding:46px 5vw}.card{grid-template-columns:1fr;gap:18px;padding:14px}.details{padding:5px}.details h2{font-size:30px}.foot{display:block}}
+</style>
+</head>
+<body>
+<div class="top"><span>SMART AFFILIATE HUB · PRODUCT DISCOVERY</span><a href="https://t.me/otnakedffh_bot">TELEGRAM ↗</a></div>
+<header><a class="brand" href="/">SMART <span>AFFILIATE</span> HUB.</a><nav class="nav"><a href="/#categories">Categories</a><a href="/products.html">Products</a><a href="/#marketplace">Marketplace</a></nav></header>
+<main class="wrap">
+<div class="eyebrow">Curated partner discovery</div>
+<h1>Products worth<br>taking a closer look at.</h1>
+<p class="intro">Explore partner brands and their official stores. We are adding offers as programme approval, destination links and product information are checked. Always confirm current prices, availability, delivery and terms with the merchant.</p>
+<div class="filters" aria-label="Product categories">
+<button class="filter active" data-category="all">All partners</button>
+<button class="filter" data-category="electronics">Electronics & technology</button>
+</div>
+<article class="card" data-category="electronics">
+<div class="visual"><img src="https://static.tapfiliate.com/690c6eae3a6d5337720788.jpg?a=164665-44e2f6" alt="Nubia smartphone promotional creative"></div>
+<div class="details">
+<div class="tag">Electronics & technology · Affiliate partner</div>
+<h2>Explore nubia smartphones</h2>
+<p>Visit nubia's official international store to explore its smartphone range, product specifications and current availability. This link takes you to the official store homepage.</p>
+<a class="btn" href="https://intl.nubia.com/?ref=mze1njm&utm_source=inhouse&utm_medium=affiliate&utm_campaign=mze1njm" target="_blank" rel="nofollow sponsored noopener">Visit nubia official store ↗</a>
+<p class="fine">Affiliate disclosure: Smart Affiliate Hub may earn a commission from qualifying purchases made through this referral link, at no additional cost to you. Prices, stock, shipping and promotions are controlled by nubia.</p>
+</div>
+</article>
+<div class="empty" id="empty">No partner offers are currently listed in this category. More verified partners will be added as they become available.</div>
+</main>
+<footer class="foot"><span>© 2027 Smart Affiliate Hub</span><span><a href="/">Home</a> · <a href="https://t.me/otnakedffh_bot">Telegram</a></span></footer>
+<script>
+const buttons=[...document.querySelectorAll('.filter')],card=document.querySelector('.card'),empty=document.getElementById('empty');
+buttons.forEach(button=>button.addEventListener('click',()=>{buttons.forEach(b=>b.classList.toggle('active',b===button));const show=button.dataset.category==='all'||button.dataset.category===card.dataset.category;card.style.display=show?'grid':'none';empty.style.display=show?'none':'block';}));
+</script>
+</body></html>
