@@ -90,13 +90,17 @@ bot.command("about", async (ctx) => {
 });
 
 bot.command("deals", async (ctx) => {
-  await ctx.reply("🔥 Deals are being prepared. Verified offers and affiliate links will appear here once the marketplace is connected.", { reply_markup: mainMenu() });
+  await ctx.reply(featuredOfferMessage, { reply_markup: nubiaProductMenu() });
 });
 const nubiaReferralLink = "https://intl.nubia.com/?ref=mze1njm&utm_source=inhouse&utm_medium=affiliate&utm_campaign=mze1njm";
 const nubiaProductMenu = () =>
   new InlineKeyboard()
     .url("📱 Explore nubia official store", nubiaReferralLink).row()
+    .url("🌐 Browse Smart Affiliate Hub", "https://italywe.online/products.html").row()
     .text("⬅️ Main menu", "back_main");
+
+const featuredOfferMessage =
+  "🔥 FEATURED PARTNER: nubia\\n\\nExplore nubia's official smartphone range and check current products, prices and availability on the brand's website.\\n\\nBrowse our catalogue: https://italywe.online/products.html\\n\\nAffiliate disclosure: Smart Affiliate Hub may earn a commission from qualifying purchases through our referral link.";
 
 bot.command("products", async (ctx) => {
   await ctx.reply(
@@ -163,7 +167,7 @@ bot.callbackQuery("back_main", async (ctx) => {
 });
 
 const categoryDescriptions: Record<string, string> = {
-  cat_tech: "📱 Electronics & Technology\n\nExplore phones, computers, accessories and smart devices. Verified product listings are coming soon.",
+  cat_tech: "📱 Electronics & Technology\\n\\nFeatured partner: nubia. Explore smartphones and check current products and availability on the official store.\\n\\nBrowse: https://italywe.online/products.html",
   cat_fashion: "👗 Fashion & Beauty\n\nExplore clothing, shoes, accessories, skincare and beauty products. Verified listings are coming soon.",
   cat_home: "🏡 Home & Lifestyle\n\nExplore home essentials, kitchen items, décor and everyday lifestyle products. Verified listings are coming soon.",
   cat_ai: "🤖 AI Tools & Software\n\nExplore AI assistants, productivity tools, business software and useful subscriptions. Verified listings are coming soon.",
