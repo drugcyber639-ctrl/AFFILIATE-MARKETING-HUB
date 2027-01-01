@@ -92,8 +92,17 @@ bot.command("about", async (ctx) => {
 bot.command("deals", async (ctx) => {
   await ctx.reply("🔥 Deals are being prepared. Verified offers and affiliate links will appear here once the marketplace is connected.", { reply_markup: mainMenu() });
 });
+const nubiaReferralLink = "https://intl.nubia.com/?ref=mze1njm&utm_source=inhouse&utm_medium=affiliate&utm_campaign=mze1njm";
+const nubiaProductMenu = () =>
+  new InlineKeyboard()
+    .url("📱 Explore nubia official store", nubiaReferralLink).row()
+    .text("⬅️ Main menu", "back_main");
+
 bot.command("products", async (ctx) => {
-  await ctx.reply("🛍️ The product catalogue is being prepared. We will only publish products with checked descriptions and working merchant links.", { reply_markup: mainMenu() });
+  await ctx.reply(
+    "🛍️ FEATURED PARTNER: nubia\\n\\nExplore nubia's official smartphone range, product details and availability.\\n\\nSmart Affiliate Hub may earn a commission from qualifying purchases made through our referral link.",
+    { reply_markup: nubiaProductMenu() }
+  );
 });
 const categoryMenu = () =>
   new InlineKeyboard()
@@ -172,6 +181,13 @@ bot.callbackQuery(["deals", "products", "categories", "aitools", "services"], as
   await ctx.answerCallbackQuery();
   if (ctx.callbackQuery.data === "categories") {
     await ctx.reply("🗂️ Choose a category:", { reply_markup: categoryMenu() });
+    return;
+  }
+  if (ctx.callbackQuery.data === "products") {
+    await ctx.reply(
+      "🛍️ FEATURED PARTNER: nubia\\n\\nExplore nubia's official smartphone range, product details and availability.\\n\\nSmart Affiliate Hub may earn a commission from qualifying purchases made through our referral link.",
+      { reply_markup: nubiaProductMenu() }
+    );
     return;
   }
   await ctx.reply("This section is being prepared. We will publish verified listings and useful details here.");
