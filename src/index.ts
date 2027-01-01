@@ -100,7 +100,7 @@ const nubiaProductMenu = () =>
 
 bot.command("products", async (ctx) => {
   await ctx.reply(
-    "🛍️ FEATURED PARTNER: nubia\\n\\nExplore nubia's official smartphone range, product details and availability.\\n\\nSmart Affiliate Hub may earn a commission from qualifying purchases made through our referral link.",
+    "🛍️ FEATURED PARTNER: nubia\n\nExplore nubia's official smartphone range, product details and availability.\n\nSmart Affiliate Hub may earn a commission from qualifying purchases made through our referral link.",
     { reply_markup: nubiaProductMenu() }
   );
 });
@@ -163,18 +163,18 @@ bot.callbackQuery("back_main", async (ctx) => {
 });
 
 const categoryDescriptions: Record<string, string> = {
-  cat_tech: "📱 Electronics & Technology\\n\\nExplore phones, computers, accessories and smart devices. Verified product listings are coming soon.",
-  cat_fashion: "👗 Fashion & Beauty\\n\\nExplore clothing, shoes, accessories, skincare and beauty products. Verified listings are coming soon.",
-  cat_home: "🏡 Home & Lifestyle\\n\\nExplore home essentials, kitchen items, décor and everyday lifestyle products. Verified listings are coming soon.",
-  cat_ai: "🤖 AI Tools & Software\\n\\nExplore AI assistants, productivity tools, business software and useful subscriptions. Verified listings are coming soon.",
-  cat_learning: "🎓 Courses & Learning\\n\\nExplore online courses, professional skills and learning resources. Verified listings are coming soon.",
-  cat_digital: "📚 Digital Products\\n\\nExplore ebooks, templates, design assets and other digital resources. Verified listings are coming soon."
+  cat_tech: "📱 Electronics & Technology\n\nExplore phones, computers, accessories and smart devices. Verified product listings are coming soon.",
+  cat_fashion: "👗 Fashion & Beauty\n\nExplore clothing, shoes, accessories, skincare and beauty products. Verified listings are coming soon.",
+  cat_home: "🏡 Home & Lifestyle\n\nExplore home essentials, kitchen items, décor and everyday lifestyle products. Verified listings are coming soon.",
+  cat_ai: "🤖 AI Tools & Software\n\nExplore AI assistants, productivity tools, business software and useful subscriptions. Verified listings are coming soon.",
+  cat_learning: "🎓 Courses & Learning\n\nExplore online courses, professional skills and learning resources. Verified listings are coming soon.",
+  cat_digital: "📚 Digital Products\n\nExplore ebooks, templates, design assets and other digital resources. Verified listings are coming soon."
 };
 
 bot.callbackQuery(/^cat_(tech|fashion|home|ai|learning|digital)$/, async (ctx) => {
   await ctx.answerCallbackQuery();
   const description = categoryDescriptions[ctx.callbackQuery.data];
-  await ctx.reply(description + "\\n\\nUse /categories to explore another category.", { reply_markup: categoryMenu() });
+  await ctx.reply(description + "\n\nUse /categories to explore another category.", { reply_markup: categoryMenu() });
 });
 
 bot.callbackQuery(["deals", "products", "categories", "aitools", "services"], async (ctx) => {
@@ -185,7 +185,7 @@ bot.callbackQuery(["deals", "products", "categories", "aitools", "services"], as
   }
   if (ctx.callbackQuery.data === "products") {
     await ctx.reply(
-      "🛍️ FEATURED PARTNER: nubia\\n\\nExplore nubia's official smartphone range, product details and availability.\\n\\nSmart Affiliate Hub may earn a commission from qualifying purchases made through our referral link.",
+      "🛍️ FEATURED PARTNER: nubia\n\nExplore nubia's official smartphone range, product details and availability.\n\nSmart Affiliate Hub may earn a commission from qualifying purchases made through our referral link.",
       { reply_markup: nubiaProductMenu() }
     );
     return;
@@ -218,12 +218,12 @@ bot.on("message:text", async (ctx) => {
   const summary =
     "📥 NEW CUSTOM BOT ENQUIRY\n\n" +
     "Customer: " + (sender.first_name || "Telegram user") + "\n" +
-    "Telegram: " + username + "\\n" +
+    "Telegram: " + username + "\n" +
     "Chat ID: " + ctx.chat.id + "\n\n" +
-    "Business: " + enquiry.answers[0] + "\\n" +
-    "Business type: " + enquiry.answers[1] + "\\n" +
-    "Country: " + enquiry.answers[2] + "\\n" +
-    "Requested features: " + enquiry.answers[3] + "\\n" +
+    "Business: " + enquiry.answers[0] + "\n" +
+    "Business type: " + enquiry.answers[1] + "\n" +
+    "Country: " + enquiry.answers[2] + "\n" +
+    "Requested features: " + enquiry.answers[3] + "\n" +
     "Budget/contact: " + enquiry.answers[4];
 
   if (adminChatId && /^-?\d+$/.test(adminChatId)) {
