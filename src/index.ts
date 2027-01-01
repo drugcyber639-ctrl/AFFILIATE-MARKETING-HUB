@@ -6,7 +6,6 @@ const token = process.env.BOT_TOKEN;
 const webhookSecret = process.env.WEBHOOK_SECRET;
 const port = Number(process.env.PORT || 10000);
 const renderUrl = process.env.RENDER_EXTERNAL_URL?.replace(/\/$/, "");
-const adminUsername = "official_jessica_account";
 const adminChatId = process.env.ADMIN_CHAT_ID;
 
 type Enquiry = { step: number; answers: string[] };
@@ -60,7 +59,7 @@ bot.command("start", async (ctx) => {
 
 bot.command("admin", async (ctx) => {
   const sender = ctx.from;
-  if (!sender || sender.username?.toLowerCase() !== adminUsername) {
+  if (!sender || !adminChatId || !/^-?\d+$/.test(adminChatId) || ctx.chat.id !== Number(adminChatId)) {
     await ctx.reply("This command is for the bot administrator only.");
     return;
   }
@@ -189,9 +188,13 @@ bot.callbackQuery(["deals", "products", "categories", "aitools", "services"], as
   }
   if (ctx.callbackQuery.data === "products") {
     await ctx.reply(
-      "🛍️ FEATURED PARTNER: nubia\n\nExplore nubia's official smartphone range, product details and availability.\n\nSmart Affiliate Hub may earn a commission from qualifying purchases made through our referral link.",
+      "🛍️ FEATURED PARTNER: nubia\n\nExplore nubia's official smartphone range, product details and availability.\n\nBrowse the catalogue: https://italywe.online/products.html\n\nSmart Affiliate Hub may earn a commission from qualifying purchases made through our referral link.",
       { reply_markup: nubiaProductMenu() }
     );
+    return;
+  }
+  if (ctx.callbackQuery.data === "deals") {
+    await ctx.reply(featuredOfferMessage, { reply_markup: nubiaProductMenu() });
     return;
   }
   await ctx.reply("This section is being prepared. We will publish verified listings and useful details here.");
