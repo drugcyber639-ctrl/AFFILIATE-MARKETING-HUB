@@ -1,12 +1,15 @@
 import "dotenv/config";
 import express from "express";
 import { Bot, InlineKeyboard, webhookCallback } from "grammy";
+import { Pool } from "pg";
 
 const token = process.env.BOT_TOKEN;
 const webhookSecret = process.env.WEBHOOK_SECRET;
 const port = Number(process.env.PORT || 10000);
 const renderUrl = process.env.RENDER_EXTERNAL_URL?.replace(/\/$/, "");
 const adminChatId = process.env.ADMIN_CHAT_ID;
+const databaseUrl = process.env.DATABASE_URL;
+const db = databaseUrl ? new Pool({ connectionString: databaseUrl, ssl: { rejectUnauthorized: false }, max: 5 }) : null;
 
 type Enquiry = { step: number; answers: string[] };
 const enquiries = new Map<number, Enquiry>();
@@ -252,21 +255,35 @@ bot.catch((err) => {
 });
 
 app.get("/health", (_req, res) => {
-  res.status(200).json({ ok: true });
+  res.status(200).json({ ok: true, service: "Smart Affiliate Hub", databaseConfigured: Boolean(db) });
+});
+
+app.get("/api/products", async (_req, res) => {
+  if (!db) { res.status(503).json({ ok: false, message: "Product catalogue database is not configured." }); return; }
+  try {
+    const result = await db.query('SELECT id, name, description, category, merchant, affiliate_url AS "affiliateUrl" FROM products WHERE active = TRUE ORDER BY created_at DESC');
+    res.json({ ok: true, products: result.rows });
+  } catch (error) {
+    console.error("Product catalogue query failed:", error);
+    res.status(500).json({ ok: false, message: "Could not load products." });
+  }
 });
 
 app.post("/telegram/webhook", webhookCallback(bot, "express", { secretToken: webhookSecret }));
 
 async function start() {
+  if (db) {
+    await db.query("CREATE TABLE IF NOT EXISTS products (id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL, category TEXT NOT NULL, merchant TEXT NOT NULL, affiliate_url TEXT NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+    await db.query("INSERT INTO products (name, description, category, merchant, affiliate_url) SELECT $1, $2, $3, $4, $5 WHERE NOT EXISTS (SELECT 1 FROM products WHERE merchant = $4 AND name = $1)", ["Explore nubia smartphones", "Explore the official smartphone range, product specifications and current availability.", "electronics", "nubia", nubiaReferralLink]);
+    console.log("PostgreSQL connected; product catalogue schema is ready.");
+  } else { console.warn("DATABASE_URL is not set; product API will be unavailable."); }
   app.listen(port, "0.0.0.0", async () => {
     console.log(`Smart Affiliate Hub server listening on port ${port}`);
     if (renderUrl) {
       const webhookUrl = `${renderUrl}/telegram/webhook`;
       await bot.api.setWebhook(webhookUrl, { secret_token: webhookSecret });
       console.log("Telegram webhook configured.");
-    } else {
-      console.warn("RENDER_EXTERNAL_URL is not set; webhook was not configured. Set it on Render.");
-    }
+    } else { console.warn("RENDER_EXTERNAL_URL is not set; webhook was not configured. Set it on Render."); }
   });
 }
 
