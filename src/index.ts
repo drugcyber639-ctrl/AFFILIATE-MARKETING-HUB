@@ -2,6 +2,7 @@ import "dotenv/config";
 import express from "express";
 import { Bot, InlineKeyboard, webhookCallback } from "grammy";
 import { Pool } from "pg";
+import { createHmac, timingSafeEqual, createHash } from "node:crypto";
 
 const token = process.env.BOT_TOKEN;
 const webhookSecret = process.env.WEBHOOK_SECRET;
@@ -9,6 +10,7 @@ const port = Number(process.env.PORT || 10000);
 const renderUrl = process.env.RENDER_EXTERNAL_URL?.replace(/\/$/, "");
 const adminChatId = process.env.ADMIN_CHAT_ID;
 const databaseUrl = process.env.DATABASE_URL;
+const adminDashboardPassword = process.env.ADMIN_DASHBOARD_PASSWORD;
 const db = databaseUrl ? new Pool({ connectionString: databaseUrl, ssl: { rejectUnauthorized: false }, max: 5 }) : null;
 
 type Enquiry = { step: number; answers: string[] };
@@ -41,7 +43,7 @@ app.use(express.static("public"));
 
 // Telegram sends webhook updates as JSON. Parse the request body before
 // grammY's Express adapter reads req.body.
-app.use(express.json());
+app.use(express.json({ limit: "32kb" }));
 
 const mainMenu = () =>
   new InlineKeyboard()
@@ -252,6 +254,123 @@ bot.on("message:text", async (ctx) => {
 
 bot.catch((err) => {
   console.error("Telegram bot error:", err.error);
+});
+
+
+// Admin dashboard authentication. The password is supplied only through Render env vars.
+const adminCookieName = "sah_admin";
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+function safeEqualText(a: string, b: string): boolean {
+  const ah = createHash("sha256").update(a).digest();
+  const bh = createHash("sha256").update(b).digest();
+  return timingSafeEqual(ah, bh);
+}
+function signAdminSession(expiry: number): string {
+  const payload = String(expiry);
+  const signature = createHmac("sha256", adminDashboardPassword || "").update(payload).digest("hex");
+  return payload + "." + signature;
+}
+function validAdminSession(cookieHeader: string | undefined): boolean {
+  if (!adminDashboardPassword || !cookieHeader) return false;
+  const pair = cookieHeader.split(";").map(v => v.trim()).find(v => v.startsWith(adminCookieName + "="));
+  if (!pair) return false;
+  const value = decodeURIComponent(pair.slice(adminCookieName.length + 1));
+  const [expiryText, signature] = value.split(".");
+  const expiry = Number(expiryText);
+  if (!Number.isSafeInteger(expiry) || expiry < Date.now() || !signature) return false;
+  const expected = createHmac("sha256", adminDashboardPassword).update(expiryText).digest("hex");
+  return safeEqualText(signature, expected);
+}
+function requireAdmin(req: express.Request, res: express.Response, next: express.NextFunction) {
+  if (!validAdminSession(req.headers.cookie)) {
+    res.status(401).json({ ok: false, message: "Admin sign-in required." });
+    return;
+  }
+  next();
+}
+function validProductInput(body: any): boolean {
+  if (!body || typeof body !== "object") return false;
+  const fields = ["name", "description", "category", "merchant", "affiliateUrl"];
+  if (fields.some(key => typeof body[key] !== "string")) return false;
+  if (!body.name.trim() || body.name.length > 160 || body.description.length > 2000 ||
+      !body.category.trim() || body.category.length > 80 || !body.merchant.trim() ||
+      body.merchant.length > 120 || body.affiliateUrl.length > 2048) return false;
+  try {
+    const url = new URL(body.affiliateUrl);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+    if (url.username || url.password) return false;
+  } catch { return false; }
+  return true;
+}
+app.post("/api/admin/login", (req, res) => {
+  if (!adminDashboardPassword) {
+    res.status(503).json({ ok: false, message: "Admin dashboard password is not configured in hosting settings." });
+    return;
+  }
+  const ip = req.ip || "unknown";
+  const now = Date.now();
+  const attempt = loginAttempts.get(ip);
+  if (attempt && attempt.resetAt > now && attempt.count >= 8) {
+    res.status(429).json({ ok: false, message: "Too many sign-in attempts. Try again in 15 minutes." });
+    return;
+  }
+  const state = !attempt || attempt.resetAt <= now ? { count: 0, resetAt: now + 15 * 60 * 1000 } : attempt;
+  state.count += 1;
+  loginAttempts.set(ip, state);
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  if (!safeEqualText(password, adminDashboardPassword)) {
+    res.status(401).json({ ok: false, message: "Incorrect password." });
+    return;
+  }
+  loginAttempts.delete(ip);
+  const expiry = Date.now() + 8 * 60 * 60 * 1000;
+  res.cookie(adminCookieName, signAdminSession(expiry), {
+    httpOnly: true, secure: true, sameSite: "strict", path: "/", maxAge: 8 * 60 * 60 * 1000
+  });
+  res.json({ ok: true });
+});
+app.post("/api/admin/logout", requireAdmin, (_req, res) => {
+  res.clearCookie(adminCookieName, { httpOnly: true, secure: true, sameSite: "strict", path: "/" });
+  res.json({ ok: true });
+});
+app.get("/api/admin/session", requireAdmin, (_req, res) => res.json({ ok: true }));
+app.get("/api/admin/products", requireAdmin, async (_req, res) => {
+  if (!db) { res.status(503).json({ ok: false, message: "Database is unavailable." }); return; }
+  try {
+    const result = await db.query('SELECT id, name, description, category, merchant, affiliate_url AS "affiliateUrl", active, created_at AS "createdAt", updated_at AS "updatedAt" FROM products ORDER BY created_at DESC');
+    res.json({ ok: true, products: result.rows });
+  } catch (error) {
+    console.error("Admin product list failed:", error);
+    res.status(500).json({ ok: false, message: "Could not load products." });
+  }
+});
+app.post("/api/admin/products", requireAdmin, async (req, res) => {
+  if (!db) { res.status(503).json({ ok: false, message: "Database is unavailable." }); return; }
+  if (!validProductInput(req.body)) { res.status(400).json({ ok: false, message: "Check the product fields and use a valid HTTP or HTTPS affiliate URL." }); return; }
+  try {
+    const b = req.body;
+    const result = await db.query('INSERT INTO products (name, description, category, merchant, affiliate_url, active) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, name, description, category, merchant, affiliate_url AS "affiliateUrl", active', [b.name.trim(), b.description.trim(), b.category.trim().toLowerCase(), b.merchant.trim(), b.affiliateUrl.trim(), b.active !== false]);
+    res.status(201).json({ ok: true, product: result.rows[0] });
+  } catch (error) {
+    console.error("Admin product create failed:", error);
+    res.status(500).json({ ok: false, message: "Could not create product." });
+  }
+});
+app.patch("/api/admin/products/:id", requireAdmin, async (req, res) => {
+  if (!db) { res.status(503).json({ ok: false, message: "Database is unavailable." }); return; }
+  const productId = req.params.id;
+  if (!/^\\d+$/.test(productId) || !validProductInput(req.body) || typeof req.body.active !== "boolean") {
+    res.status(400).json({ ok: false, message: "Invalid product details or ID." }); return;
+  }
+  try {
+    const b = req.body;
+    const result = await db.query('UPDATE products SET name=$1, description=$2, category=$3, merchant=$4, affiliate_url=$5, active=$6, updated_at=NOW() WHERE id=$7 RETURNING id, name, description, category, merchant, affiliate_url AS "affiliateUrl", active', [b.name.trim(), b.description.trim(), b.category.trim().toLowerCase(), b.merchant.trim(), b.affiliateUrl.trim(), b.active, productId]);
+    if (!result.rowCount) { res.status(404).json({ ok: false, message: "Product not found." }); return; }
+    res.json({ ok: true, product: result.rows[0] });
+  } catch (error) {
+    console.error("Admin product update failed:", error);
+    res.status(500).json({ ok: false, message: "Could not update product." });
+  }
 });
 
 app.get("/health", (_req, res) => {
