@@ -358,7 +358,7 @@ app.post("/api/admin/products", requireAdmin, async (req, res) => {
 });
 app.patch("/api/admin/products/:id", requireAdmin, async (req, res) => {
   if (!db) { res.status(503).json({ ok: false, message: "Database is unavailable." }); return; }
-  const productId = req.params.id;
+  const productId = String(req.params.id);
   if (!/^\d+$/.test(productId) || !validProductInput(req.body) || typeof req.body.active !== "boolean") {
     res.status(400).json({ ok: false, message: "Invalid product details or ID." }); return;
   }
